@@ -339,7 +339,7 @@ class AIAssistantController(MainWindowController):
         line, _ = editor.getCursorPosition()
         if line > 0:
             prev_line = editor.text(line - 1)
-            if prev_line.strip().startswith(("def ", "class ")):
+            if prev_line.strip().startswith(("def ", "async def ", "class ")):
                 m = _re.search(r'([ \t]*""".*?""")', code, _re.DOTALL)
                 if m:
                     docstring = m.group(1)
