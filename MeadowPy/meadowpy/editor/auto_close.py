@@ -55,17 +55,40 @@ class AutoCloseHandler:
         # Case 2: Typing a quote
         if char in self.QUOTES:
             count_before = 0
+            quote_context = None
+            in_comment = False
             escaped = False
-            for previous_char in line_content[:col]:
+            prefix = line_content[:col]
+            index = 0
+            while index < len(prefix):
+                previous_char = prefix[index]
+                index += 1
                 if escaped:
                     escaped = False
                 elif previous_char == "\\":
                     escaped = True
-                elif previous_char == char:
+                elif quote_context is not None:
+                    if prefix.startswith(quote_context, index - 1):
+                        if quote_context[0] == char:
+                            count_before += len(quote_context)
+                        index += len(quote_context) - 1
+                        quote_context = None
+                elif not in_comment and previous_char in self.QUOTES:
+                    quote_context = previous_char
+                    if prefix.startswith(previous_char * 3, index - 1):
+                        quote_context *= 3
+                    if previous_char == char:
+                        count_before += len(quote_context)
+                    index += len(quote_context) - 1
+                elif previous_char == "#":
+                    in_comment = True
+                elif in_comment and previous_char == char:
+                    # Preserve the existing quote-pair heuristic in comments.
                     count_before += 1
 
-            # An escaped quote is literal text, not an auto-close delimiter.
-            if escaped:
+            # Escaped quotes and quotes inside the other string type are
+            # literal text, not auto-close delimiters.
+            if escaped or (quote_context and quote_context[0] != char):
                 return False
 
             # Skip over if closing quote already at cursor
