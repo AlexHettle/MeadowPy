@@ -131,6 +131,17 @@ def test_explain_error_matches_specific_name_error_pattern():
     assert "Did you mean 'print'?" in explanation
 
 
+def test_explain_error_identifies_non_package_parent():
+    with pytest.raises(ModuleNotFoundError) as error:
+        __import__("sys.missing")
+
+    explanation = assert_hint(f"ModuleNotFoundError: {error.value}")
+
+    assert "'sys.missing'" in explanation
+    assert "'sys' isn't a package" in explanation
+    assert "pip install" not in explanation
+
+
 def test_explain_error_matches_error_line_inside_traceback():
     message = (
         "Traceback (most recent call last):\n"

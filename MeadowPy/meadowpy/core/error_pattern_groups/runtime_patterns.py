@@ -7,6 +7,14 @@ from meadowpy.core.error_pattern_groups.types import ErrorPattern
 RUNTIME_PATTERNS: list[ErrorPattern] = [
     # Import errors
     (
+        re.compile(
+            r"ModuleNotFoundError: No module named '(.+)'; "
+            r"'(.+)' is not a package"
+        ),
+        "Python can't import '{0}' because '{1}' isn't a package. "
+        "Check the dotted name in your import.",
+    ),
+    (
         re.compile(r"ModuleNotFoundError: No module named '(.+)'"),
         "Python can't find the module '{0}'. You may need to "
         "install it (pip install {0}) or check the spelling.",
