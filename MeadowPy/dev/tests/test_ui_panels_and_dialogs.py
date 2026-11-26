@@ -1281,6 +1281,25 @@ def test_find_replace_bar_replaces_only_the_tracked_match(qapp):
     window.deleteLater()
 
 
+def test_find_replace_bar_clears_search_status_when_switching_tabs(qapp):
+    editor = FakeEditor()
+    editor.find_first_results = [False]
+    window = FakeFindWindow(editor)
+    bar = FindReplaceBar(window)
+    try:
+        bar._find_input.setText("needle")
+        assert bar._match_label.text() == "No results"
+
+        window._editor = FakeEditor()
+        window._tab_manager.tab_changed.emit(window._editor)
+
+        assert bar._match_label.text() == ""
+        assert bar._find_input.text() == "needle"
+    finally:
+        bar.deleteLater()
+        window.deleteLater()
+
+
 def test_find_replace_bar_ignores_missing_editor_and_empty_searches(qapp):
     window = FakeFindWindow(None)
     bar = FindReplaceBar(window)

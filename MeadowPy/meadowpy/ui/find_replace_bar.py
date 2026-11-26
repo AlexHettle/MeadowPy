@@ -405,6 +405,7 @@ class FindReplaceBar(QFrame):
 
     def _on_editor_changed(self, _editor=None) -> None:
         self._clear_active_match()
+        self._match_label.clear()
 
     def _clear_active_match(self) -> None:
         """Forget the current match and disable single replacement."""
