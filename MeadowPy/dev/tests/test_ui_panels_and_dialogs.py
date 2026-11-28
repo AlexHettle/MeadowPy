@@ -1803,6 +1803,19 @@ def test_shortcut_capture_dialog_ignores_typing_keys_and_accepts_function_keys(q
         dialog.deleteLater()
 
 
+def test_shortcut_reference_shows_plus_key_in_custom_shortcut(qapp, tmp_path):
+    settings = Settings(tmp_path)
+    set_shortcut(settings, "view.zoom_in", "Ctrl++")
+    dialog = ShortcutReferenceDialog(settings=settings)
+    try:
+        dialog._select_shortcut("view.zoom_in")
+        assert get_shortcut(settings, "view.zoom_in") == "Ctrl++"
+        assert dialog._rows_by_id["view.zoom_in"]._badges._keys == ["Ctrl", "+"]
+        assert dialog._detail_badges._keys == ["Ctrl", "+"]
+    finally:
+        dialog.deleteLater()
+
+
 def test_shortcut_reference_dialog_reflects_custom_shortcuts_and_reset(qapp, tmp_path):
     settings = Settings(tmp_path)
     dialog = ShortcutReferenceDialog(settings=settings)

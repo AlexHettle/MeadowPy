@@ -95,6 +95,8 @@ class _ShortcutBadgeRow(QWidget):
 
     def set_shortcut(self, shortcut: str) -> None:
         self._keys = [key.strip() for key in shortcut.split("+") if key.strip()]
+        if shortcut.rstrip().endswith("+"):
+            self._keys.append("+")
         self.updateGeometry()
         self.update()
 
