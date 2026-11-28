@@ -118,16 +118,17 @@ class SearchWorker(QObject):
                         if FileManager._looks_binary(data[:TEXT_SNIFF_BYTES]):
                             continue
                         text = FileManager.decode_text(data, fname)
-                        for line_num, line_text in enumerate(StringIO(text), start=1):
+                        for line_num, line in enumerate(StringIO(text), start=1):
                             if self._cancelled:
                                 break
+                            line_text = line.removesuffix("\n")
                             m = regex.search(line_text)
                             if m:
                                 count += 1
                                 self.match_found.emit(
                                     SearchResult(
                                         fpath, line_num, m.start(),
-                                        line_text.rstrip("\n\r"),
+                                        line_text,
                                     )
                                 )
                     except (OSError, UnicodeDecodeError):

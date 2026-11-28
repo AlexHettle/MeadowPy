@@ -35,6 +35,23 @@ def test_search_worker_matches_visible_text_with_or_without_bom(
     assert worker.large_files_skipped == 0
 
 
+def test_search_worker_matches_trailing_whitespace_in_line_content(tmp_path):
+    (tmp_path / "notes.txt").write_bytes(b"plain\r\nspace \r\n\r\ntab\t")
+    worker = SearchWorker(str(tmp_path), r"\s+$", True, True)
+    matches = []
+    totals = []
+    worker.match_found.connect(matches.append)
+    worker.finished.connect(totals.append)
+
+    worker.run()
+
+    assert [(m.line_num, m.column, m.line_text) for m in matches] == [
+        (2, 5, "space "),
+        (4, 3, "tab\t"),
+    ]
+    assert totals == [2]
+
+
 def test_search_worker_preserves_interior_bom_characters(tmp_path):
     file_path = tmp_path / "notes.txt"
     file_path.write_bytes("header\n\ufeffneedle\n".encode("utf-8-sig"))
