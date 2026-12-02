@@ -1101,6 +1101,7 @@ def test_tab_changed_and_settings_changed_refresh_dependent_ui(monkeypatch, qapp
     controller._on_ai_docstring_requested = lambda code, line: calls.append(("docstring", line))
 
     controller._on_tab_changed(editor)
+    assert symbol_outline.cleared == 1
     controller._on_cursor_moved(2, 8)
     controller._on_tab_changed(None)
     controller._on_settings_changed("editor.custom_theme.accent", "#336699")
@@ -1115,7 +1116,7 @@ def test_tab_changed_and_settings_changed_refresh_dependent_ui(monkeypatch, qapp
     assert "lint" in calls
     assert "interpreter" in calls
     assert ("title", "MeadowPy") in calls
-    assert symbol_outline.cleared == 1
+    assert symbol_outline.cleared == 2
     assert problems.cleared == 2
     assert fake_app.stylesheets
     assert "explorer_theme" in calls

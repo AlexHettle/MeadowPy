@@ -134,6 +134,36 @@ def test_full_window_step_into_print_does_not_abort(qapp, tmp_path):
         qapp.processEvents()
 
 
+def test_switching_to_invalid_python_clears_previous_outline(qapp, tmp_path):
+    settings = Settings(tmp_path)
+    settings.set("editor.linting_enabled", False)
+    settings.set("ollama.auto_connect", False)
+    settings.set("repl.auto_start", False)
+    recent = RecentFilesManager(settings)
+    window = MainWindow(settings, FileManager(settings, recent), recent)
+    try:
+        window.show()
+        outline = window._symbol_outline
+        outline.show()
+        outline.raise_()
+        qapp.processEvents()
+
+        tabs = window._tab_manager
+        valid = tabs.open_file_in_tab(str(tmp_path / "valid.py"), "def first(): pass")
+        tree = outline._tree
+        assert tree.topLevelItem(0).text(0).endswith("first")
+
+        tabs.open_file_in_tab(str(tmp_path / "unfinished.py"), "def unfinished(")
+        assert tree.topLevelItemCount() == 0
+
+        tabs.setCurrentWidget(valid)
+        assert tree.topLevelItem(0).text(0).endswith("first")
+    finally:
+        window._shutdown_background_work()
+        window.deleteLater()
+        qapp.processEvents()
+
+
 def test_main_window_builds_with_controller_layer(qapp, tmp_path):
     settings = Settings(tmp_path)
     settings.set("general.restore_tabs_on_startup", False)

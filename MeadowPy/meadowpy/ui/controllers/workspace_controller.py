@@ -567,6 +567,8 @@ class WorkspaceController(MainWindowController):
 
     def _on_tab_changed(self, editor) -> None:
         """Update status bar, outline, and lint when active tab changes."""
+        # A parse error may retain symbols only within the same document.
+        self._symbol_outline.clear_symbols()
         self._update_run_file_button(editor)
 
         if isinstance(editor, CodeEditor):
@@ -633,7 +635,6 @@ class WorkspaceController(MainWindowController):
             self._update_interpreter_label()
         else:
             self.setWindowTitle(APP_NAME)
-            self._symbol_outline.clear_symbols()
             lint_timer = getattr(self, "_lint_timer", None)
             timer_stop = getattr(lint_timer, "stop", None)
             if callable(timer_stop):
