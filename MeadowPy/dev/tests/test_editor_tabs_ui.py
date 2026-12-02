@@ -153,6 +153,22 @@ def _assert_uniform_outline(
         ).lower()
 
 
+def test_ampersand_in_filename_does_not_create_a_tab_shortcut(qapp, tmp_path):
+    tabs, _, editors = _make_tabs(qapp, tmp_path, ("R&D.py", "other.py"))
+    try:
+        tabs.activateWindow()
+        qapp.processEvents()
+        assert tabs.current_editor() is editors[1]
+
+        QTest.keyClick(tabs.tabBar(), Qt.Key.Key_D, Qt.KeyboardModifier.AltModifier)
+
+        assert tabs.current_editor() is editors[1]
+        assert tabs.tabText(0) == "R&&D.py"
+        assert tabs.tabToolTip(0) == str(tmp_path / "R&D.py")
+    finally:
+        _dispose_tabs(qapp, tabs)
+
+
 def test_editor_tab_bar_and_controls_have_accessible_stable_geometry(
     qapp,
     tmp_path,

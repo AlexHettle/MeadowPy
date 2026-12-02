@@ -256,7 +256,7 @@ class TabManager(QTabWidget):
                 editor.setText(content)
             tab_title = editor._untitled_name
 
-        index = self.addTab(editor, tab_title)
+        index = self.addTab(editor, tab_title.replace("&", "&&"))
         self._set_close_button(index, editor)
         self._refresh_tab_metadata(index, editor)
         self.setCurrentIndex(index)
@@ -305,7 +305,7 @@ class TabManager(QTabWidget):
         if index < 0 or index >= self.count():
             return
         display_name = editor.display_name
-        self.setTabText(index, display_name)
+        self.setTabText(index, display_name.replace("&", "&&"))
         self.setTabToolTip(index, editor.file_path or display_name)
         side = self.tabBar().tabButton(index, QTabBar.ButtonPosition.RightSide)
         if isinstance(side, _TabRightWidget):

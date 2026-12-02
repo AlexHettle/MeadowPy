@@ -200,7 +200,7 @@ class WorkspaceController(MainWindowController):
                 continue
             renamed_path = str(new_resolved / relative_path)
             editor.file_path = renamed_path
-            self._tab_manager.setTabText(i, Path(renamed_path).name)
+            self._tab_manager.setTabText(i, Path(renamed_path).name.replace("&", "&&"))
             self._tab_manager.setTabToolTip(i, renamed_path)
             if i == self._tab_manager.currentIndex():
                 self._update_run_file_button(editor)
