@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="359" height="44" viewBox="0 0 359 44" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" width="441" height="44" viewBox="0 0 441 44" role="img" aria-labelledby="title desc">
   <title id="title">MeadowPy project badges</title>
-  <desc id="desc">Python 3.11 or newer, Windows 10 and 11, MIT License, AI powered by Ollama, active development, and 95 percent test coverage.</desc>
+  <desc id="desc">Python 3.11 or newer, Windows 10 and 11, MIT License, AI powered by Ollama, active development, 95 percent test coverage, and 1,969 tests.</desc>
   <defs>
     <filter id="shadow">
       <feGaussianBlur stdDeviation="16"/>
@@ -15,9 +15,10 @@
     <clipPath id="ai-clip"><rect width="72" height="20" rx="3"/></clipPath>
     <clipPath id="status-clip"><rect width="166" height="20" rx="3"/></clipPath>
     <clipPath id="coverage-clip"><rect width="98" height="20" rx="3"/></clipPath>
+    <clipPath id="tests-clip"><rect width="81" height="20" rx="3"/></clipPath>
   </defs>
 
-  <g transform="translate(0 0)">
+  <g transform="translate(41 0)">
     <g clip-path="url(#python-clip)">
       <rect width="66" height="20" fill="#555"/>
       <rect x="66" width="43" height="20" fill="#007ec6"/>
@@ -36,7 +37,7 @@
     </g>
   </g>
 
-  <g transform="translate(117 0)">
+  <g transform="translate(158 0)">
     <g clip-path="url(#platform-clip)">
       <rect width="57" height="20" fill="#555"/>
       <rect x="57" width="95" height="20" fill="#0078d4"/>
@@ -54,7 +55,7 @@
     </g>
   </g>
 
-  <g transform="translate(277 0)">
+  <g transform="translate(318 0)">
     <g clip-path="url(#license-clip)">
       <rect width="51" height="20" fill="#555"/>
       <rect x="51" width="31" height="20" fill="#67ac09"/>
@@ -72,7 +73,7 @@
     </g>
   </g>
 
-  <g transform="translate(4 24)">
+  <g transform="translate(0 24)">
     <g clip-path="url(#ai-clip)">
       <rect width="23" height="20" fill="#555"/>
       <rect x="23" width="49" height="20" fill="#ea7233"/>
@@ -90,7 +91,7 @@
     </g>
   </g>
 
-  <g transform="translate(84 24)">
+  <g transform="translate(80 24)">
     <g clip-path="url(#status-clip)">
       <rect width="45" height="20" fill="#555"/>
       <rect x="45" width="121" height="20" fill="#4b0"/>
@@ -108,7 +109,7 @@
     </g>
   </g>
 
-  <g transform="translate(258 24)">
+  <g transform="translate(254 24)">
     <g clip-path="url(#coverage-clip)">
       <rect width="63" height="20" fill="#555"/>
       <rect x="63" width="35" height="20" fill="#4b0"/>
@@ -122,6 +123,24 @@
       <g transform="scale(.1)">
         <g aria-hidden="true" fill="#010101"><text x="795" y="150" fill-opacity=".8" filter="url(#shadow)" textLength="250">95%</text><text x="795" y="150" fill-opacity=".3" textLength="250">95%</text></g>
         <text x="795" y="140" textLength="250">95%</text>
+      </g>
+    </g>
+  </g>
+
+  <g transform="translate(360 24)">
+    <g clip-path="url(#tests-clip)">
+      <rect width="38" height="20" fill="#555"/>
+      <rect x="38" width="43" height="20" fill="#007ec6"/>
+      <rect width="81" height="20" fill="url(#shine)"/>
+    </g>
+    <g fill="#fff" text-anchor="middle" font-family="Verdana,Geneva,DejaVu Sans,sans-serif" text-rendering="geometricPrecision" font-size="110">
+      <g transform="scale(.1)">
+        <g aria-hidden="true" fill="#010101"><text x="200" y="150" fill-opacity=".8" filter="url(#shadow)" textLength="280">Tests</text><text x="200" y="150" fill-opacity=".3" textLength="280">Tests</text></g>
+        <text x="200" y="140" textLength="280">Tests</text>
+      </g>
+      <g transform="scale(.1)">
+        <g aria-hidden="true" fill="#010101"><text x="605" y="150" fill-opacity=".8" filter="url(#shadow)" textLength="330">1,969</text><text x="605" y="150" fill-opacity=".3" textLength="330">1,969</text></g>
+        <text x="605" y="140" textLength="330">1,969</text>
       </g>
     </g>
   </g>
