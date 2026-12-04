@@ -85,7 +85,9 @@ class EditorConfigurator:
 
     @staticmethod
     def _apply_indentation(editor: QsciScintilla, settings: Settings) -> None:
-        editor.setIndentationWidth(settings.get("editor.tab_width"))
+        tab_width = settings.get("editor.tab_width")
+        editor.setTabWidth(tab_width)
+        editor.setIndentationWidth(tab_width)
         editor.setIndentationsUseTabs(not settings.get("editor.use_spaces"))
         editor.setAutoIndent(settings.get("editor.auto_indent"))
         editor.setTabIndents(True)

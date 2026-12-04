@@ -1306,6 +1306,23 @@ def test_lint_markers_use_high_contrast_indicator_colors(qapp, tmp_path):
     editor.deleteLater()
 
 
+def test_tab_width_controls_columns_in_new_and_open_editors(qapp, tmp_path):
+    settings = Settings(tmp_path)
+    settings.set("editor.tab_width", 3)
+    editor = CodeEditor(settings)
+    try:
+        editor.setText("x\tvalue")
+        assert editor.SendScintilla(editor.SCI_GETCOLUMN, 2) == 3
+
+        settings.set("editor.tab_width", 2)
+        editor.apply_settings(settings)
+
+        assert editor.SendScintilla(editor.SCI_GETCOLUMN, 2) == 2
+        assert editor.text() == "x\tvalue"
+    finally:
+        dispose_editor(qapp, editor)
+
+
 def test_editor_configurator_applies_disabled_editor_features(qapp, tmp_path):
     settings = Settings(tmp_path)
     settings.set("editor.auto_complete", False)
