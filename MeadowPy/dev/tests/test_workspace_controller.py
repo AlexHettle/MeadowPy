@@ -825,6 +825,26 @@ def test_goto_zoom_and_word_wrap_actions_update_current_editor(monkeypatch):
     assert word_wrap_action.checked is True
 
 
+def test_word_wrap_menu_tracks_settings_changes(qapp, tmp_path):
+    from PyQt6.QtGui import QAction
+
+    settings = Settings(tmp_path)
+    action = QAction("Word Wrap")
+    action.setCheckable(True)
+    action.setChecked(True)
+    window = SimpleNamespace(
+        _word_wrap_action=action,
+        _tab_manager=WorkspaceTabs([]),
+        _status_bar_manager=SimpleNamespace(update_indent_info=lambda: None),
+    )
+    controller = WorkspaceController(MainWindowContext(window, settings, None, None))
+    settings.settings_changed.connect(controller._on_settings_changed)
+
+    for enabled in (False, True):
+        settings.set("editor.word_wrap", enabled)
+        assert action.isChecked() == enabled
+
+
 def test_reset_layout_restores_default_window_state():
     settings = MutableSettings()
     status = SimpleNamespace(
