@@ -195,6 +195,11 @@ class FindReplaceBar(QFrame):
             self._clear_active_match()
             return
 
+        line, index = -1, -1  # Start at the caret by default.
+        if self._selection_is_active_match(editor):
+            # The caret sits at the end of the match and would find it again.
+            line, index, _, _ = editor.getSelection()
+
         found = editor.findFirst(
             text,
             self._regex_btn.isChecked(),
@@ -202,6 +207,7 @@ class FindReplaceBar(QFrame):
             self._word_btn.isChecked(),
             True,   # wrap around
             False,  # backward
+            line, index,
         )
         if not found:
             self._clear_active_match()

@@ -1353,28 +1353,32 @@ def test_find_replace_bar_ignores_missing_editor_and_empty_searches(qapp):
 def test_find_input_enter_searches_once_in_requested_direction(
     qapp, key, keypad_modifier, backward
 ):
-    editor = FakeEditor()
+    editor = QsciScintilla()
     window = FakeFindWindow(editor)
     bar = FindReplaceBar(window)
     try:
+        editor.setText("needle needle needle")
+        editor.setCursorPosition(0, 7)
         window.show()
         bar.toggle_find()
+        bar._find_input.setText("needle")
         qapp.processEvents()
-        editor.find_first_calls.clear()
+        assert editor.getSelection() == (0, 7, 0, 13)
+
         modifiers = keypad_modifier
         if backward:
             modifiers |= Qt.KeyboardModifier.ShiftModifier
 
-        QTest.keyClick(bar._find_input, key, modifiers)
-
-        assert editor.find_first_calls == [
-            ("needle", False, False, False, True, not backward)
-        ]
+        for start in ((0, 14) if backward else (14, 0)):
+            QTest.keyClick(bar._find_input, key, modifiers)
+            assert editor.getSelection() == (0, start, 0, start + len("needle"))
         assert bar._find_input.text() == "needle"
     finally:
         bar._clear_active_match()
         window.close()
+        editor.close()
         window.deleteLater()
+        editor.deleteLater()
         QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
         qapp.processEvents()
 
