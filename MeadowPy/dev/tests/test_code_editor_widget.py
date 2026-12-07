@@ -1894,6 +1894,30 @@ def test_toggle_comment_handles_trailing_selection_blank_lines_and_line_endings(
     assert blank.replacements == []
 
 
+@pytest.mark.parametrize(
+    ("modifiers", "expected"),
+    [
+        (Qt.KeyboardModifier.NoModifier, "call"),
+        (Qt.KeyboardModifier.ControlModifier, "call)"),
+    ],
+)
+def test_backspace_between_brackets_respects_word_deletion(
+    qapp, tmp_path, modifiers, expected
+):
+    editor = make_editor(qapp, tmp_path)
+    try:
+        editor.setText("call()")
+        editor.setCursorPosition(0, 5)
+        editor.keyPressEvent(
+            QKeyEvent(QEvent.Type.KeyPress, Qt.Key.Key_Backspace, modifiers)
+        )
+
+        assert editor.text() == expected
+        assert editor.getCursorPosition() == (0, 4)
+    finally:
+        dispose_editor(qapp, editor)
+
+
 class RecordingHandler:
     def __init__(self, return_value=False):
         self.return_value = return_value

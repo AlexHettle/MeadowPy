@@ -515,8 +515,11 @@ class CodeEditor(QsciScintilla):
             if self._smart_indent.handle_return():
                 return
 
-        # Auto-close bracket deletion on Backspace
-        if event.key() == Qt.Key.Key_Backspace:
+        # Leave Ctrl+Backspace to Scintilla's delete-word-left command.
+        if (
+            event.key() == Qt.Key.Key_Backspace
+            and not (event.modifiers() & Qt.KeyboardModifier.ControlModifier)
+        ):
             if self._auto_close.handle_backspace():
                 return
 
