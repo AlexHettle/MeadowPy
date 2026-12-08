@@ -35,10 +35,10 @@ first.
 |   |-- CONTRIBUTING.md
 |   |-- SECURITY.md
 |-- .gitignore
+|-- LICENSE
 |-- MeadowPy.lnk
 |-- setup.bat
 |-- MeadowPy/
-|   |-- LICENSE
 |   |-- meadowpy/
 |   |   |-- app.py
 |   |   |-- __main__.py

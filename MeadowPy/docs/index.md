@@ -33,7 +33,7 @@ Repository-level project docs:
 - [Project Overview](../../.github/README.md)
 - [Contributing](../../.github/CONTRIBUTING.md)
 - [Security Policy](../../.github/SECURITY.md)
-- [License](../LICENSE)
+- [License](../../LICENSE)
 
 Repository workflow templates:
 
@@ -53,7 +53,7 @@ Repository workflow templates:
 | Contributing code | [Development Guide](development.md), [Testing](testing.md), [Architecture](architecture.md) |
 | Preparing a release | [Release Process](release-process.md) |
 | Reporting a security issue | [Security Policy](../../.github/SECURITY.md) |
-| Checking project license terms | [License](../LICENSE) |
+| Checking project license terms | [License](../../LICENSE) |
 
 ## Documentation Maintenance
 

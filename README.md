@@ -284,6 +284,6 @@ If you ever move the project folder or remove the Python install that created `.
 
 ## License
 
-This project is licensed under the [MIT License](MeadowPy/LICENSE).
+This project is licensed under the [MIT License](LICENSE).
 
-You're free to use, modify, and distribute MeadowPy for personal or commercial purposes. See the [`LICENSE`](MeadowPy/LICENSE) file for full details.
+You're free to use, modify, and distribute MeadowPy for personal or commercial purposes. See the [`LICENSE`](LICENSE) file for full details.
