@@ -790,7 +790,39 @@ def test_run_actions_stay_disabled_for_supported_non_python_files(
     ) == (False, False, False, True)
 
 
-def test_goto_zoom_and_word_wrap_actions_update_current_editor(monkeypatch):
+def test_goto_line_reveals_folded_destination(qapp, tmp_path, monkeypatch):
+    settings = Settings(tmp_path)
+    tabs = TabManager(settings)
+    window = SimpleNamespace(_tab_manager=tabs)
+    controller = WorkspaceController(MainWindowContext(window, settings, None, None))
+    editor = tabs.new_tab(
+        str(tmp_path / "sample.py"),
+        "def first():\n    pass\n\ndef second():\n    pass\n",
+    )
+    try:
+        tabs.show()
+        qapp.processEvents()
+        editor.SendScintilla(QsciScintilla.SCI_COLOURISE, 0, -1)
+        editor.foldLine(0)
+        editor.foldLine(3)
+        assert not editor.SendScintilla(QsciScintilla.SCI_GETLINEVISIBLE, 1)
+        monkeypatch.setattr(
+            workspace_module.QInputDialog, "getInt", lambda *args: (2, True)
+        )
+
+        controller.action_goto_line()
+
+        assert editor.getCursorPosition() == (1, 0)
+        assert editor.SendScintilla(QsciScintilla.SCI_GETLINEVISIBLE, 1)
+        assert not editor.SendScintilla(QsciScintilla.SCI_GETLINEVISIBLE, 4)
+        assert editor.hasFocus()
+    finally:
+        tabs.close()
+        tabs.deleteLater()
+        qapp.processEvents()
+
+
+def test_zoom_and_word_wrap_actions_update_current_editor():
     editor = WorkspaceEditor()
     editor.wrap_mode = QsciScintilla.WrapMode.WrapNone
     settings = MutableSettings({"editor.word_wrap": False})
@@ -806,20 +838,12 @@ def test_goto_zoom_and_word_wrap_actions_update_current_editor(monkeypatch):
     controller = WorkspaceController(
         MainWindowContext(window, settings, None, None)
     )
-    monkeypatch.setattr(
-        workspace_module.QInputDialog,
-        "getInt",
-        lambda *args: (7, True),
-    )
 
-    controller.action_goto_line()
     controller.action_zoom(1)
     controller.action_zoom(-1)
     controller.action_zoom(0)
     controller.action_toggle_word_wrap()
 
-    assert editor.cursor == (6, 0)
-    assert editor.focused is True
     assert editor.zoom_calls == [("in",), ("out",), ("reset", 0)]
     assert settings.set_calls[-1] == ("editor.word_wrap", True)
     assert word_wrap_action.checked is True

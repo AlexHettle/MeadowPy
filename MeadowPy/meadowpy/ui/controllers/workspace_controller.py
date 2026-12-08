@@ -305,6 +305,7 @@ class WorkspaceController(MainWindowController):
             1, 1, line_count,
         )
         if ok:
+            editor.ensureLineVisible(line_num - 1)
             editor.setCursorPosition(line_num - 1, 0)
             editor.setFocus()
 
