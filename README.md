@@ -9,6 +9,8 @@
 
 A beginner-friendly Python IDE with built-in AI assistance, a step-through debugger, and everything you need to start coding — no experience required.
 
+On Windows, [CI](.github/workflows/tests.yml) runs the [automated test suite](MeadowPy/dev/tests/) with pytest, including tests for the editor, debugger, and file explorer. The minimum coverage is 95%. See the [workflow runs](https://github.com/AlexHettle/MeadowPy/actions/workflows/tests.yml) for the latest measured coverage.
+
 ![MeadowPy main interface showing the code editor, file explorer, and output panel](MeadowPy/meadowpy/resources/Images/full%20screenshot.png)
 
 
