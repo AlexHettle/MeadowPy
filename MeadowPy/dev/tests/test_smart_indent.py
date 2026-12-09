@@ -64,6 +64,35 @@ def test_handle_return_dedents_after_return_keyword(tmp_path):
     assert editor.getCursorPosition() == (1, 0)
 
 
+@pytest.mark.parametrize(
+    ("use_spaces", "indent", "expected"),
+    [(True, "\t\t", "\t"), (False, "        ", "    "), (True, " \t  ", "  ")],
+)
+def test_enter_after_pass_dedents_one_visual_level(
+    qapp, tmp_path, use_spaces, indent, expected
+):
+    settings = Settings(tmp_path)
+    settings.set("editor.smart_indent", True)
+    settings.set("editor.auto_complete", False)
+    settings.set("editor.use_spaces", use_spaces)
+    settings.set("editor.tab_width", 4)
+    editor = CodeEditor(settings)
+    try:
+        line = indent + "pass"
+        editor.setText(line)
+        editor.setCursorPosition(0, len(line))
+
+        QTest.keyClick(editor, Qt.Key.Key_Return)
+
+        assert editor.text() == line + "\n" + expected
+        assert editor.getCursorPosition() == (1, len(expected))
+    finally:
+        editor.close()
+        editor.deleteLater()
+        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+        qapp.processEvents()
+
+
 def test_handle_return_dedents_parenthesized_return_expression(tmp_path):
     text = "    return(value)"
     editor, handler = make_handler(tmp_path, text=text, cursor=(0, len(text)))

@@ -50,11 +50,10 @@ class SmartIndentHandler:
             return False  # empty line, let default handle it
 
         current_indent = self._get_line_indent(line)
-        indent_str = self._get_indent_unit()
 
         # Case 1: Line ends with a code colon -> extra indent
         if self._ends_with_code_colon(text_before_cursor):
-            new_indent = current_indent + indent_str
+            new_indent = current_indent + self._get_indent_unit()
             self._insert_newline_with_indent(new_indent)
             return True
 
@@ -63,14 +62,24 @@ class SmartIndentHandler:
             not line_text[col:].strip()
             and self._starts_with_dedent_keyword(text_before_cursor)
         ):
-            if len(current_indent) >= len(indent_str):
-                new_indent = current_indent[: -len(indent_str)]
-            else:
-                new_indent = ""
+            new_indent = self._dedent_one_level(current_indent)
             self._insert_newline_with_indent(new_indent)
             return True
 
         return False  # fall through to default auto-indent
+
+    def _dedent_one_level(self, indent: str) -> str:
+        """Keep the existing indent up to one tab width left of its end."""
+        tab_width = max(1, self._settings.get("editor.tab_width"))
+        target = max(0, len(indent.expandtabs(tab_width)) - tab_width)
+        column = 0
+        for index, char in enumerate(indent):
+            width = tab_width - column % tab_width if char == "\t" else 1
+            if column + width > target:
+                # Keep the visible part of a tab that crosses the target.
+                return indent[:index] + " " * (target - column)
+            column += width
+        return indent
 
     def _get_line_indent(self, line: int) -> str:
         """Return the whitespace prefix of the given line."""
