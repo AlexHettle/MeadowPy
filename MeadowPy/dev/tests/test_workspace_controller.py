@@ -5,6 +5,7 @@ import meadowpy.ui.controllers.workspace_controller as workspace_module
 import pytest
 from PyQt6.QtCore import Qt
 from PyQt6.Qsci import QsciScintilla
+from PyQt6.QtWidgets import QTabBar
 from meadowpy.constants import DEFAULT_WINDOW_LAYOUT_VERSION, DEFAULT_WINDOW_STATE
 from meadowpy.core.file_manager import LargeFileError
 from meadowpy.core.settings import Settings
@@ -203,8 +204,6 @@ class WorkspaceTabs:
         self.opened = []
         self.large_flags = []
         self.updated_titles = []
-        self.tab_text = []
-        self.tooltips = []
         self.removed = []
 
     def current_editor(self):
@@ -240,12 +239,6 @@ class WorkspaceTabs:
 
     def widget(self, index):
         return self.editors[index]
-
-    def setTabText(self, index, text):
-        self.tab_text.append((index, text))
-
-    def setTabToolTip(self, index, text):
-        self.tooltips.append((index, text))
 
     def removeTab(self, index):
         self.removed.append(index)
@@ -594,8 +587,7 @@ def test_explorer_rename_and_delete_keep_open_tabs_in_sync(monkeypatch, tmp_path
     controller._on_explorer_file_deleted(str(tmp_path / "folder"))
 
     assert editors[0].file_path == str(new_path)
-    assert tabs.tab_text == [(0, "new.py")]
-    assert tabs.tooltips == [(0, str(new_path))]
+    assert tabs.updated_titles == [0]
     assert tabs.removed == [1]
     assert editors[1].deleted_later is True
     assert editors[0].deleted_later is False
@@ -604,6 +596,36 @@ def test_explorer_rename_and_delete_keep_open_tabs_in_sync(monkeypatch, tmp_path
         ("rename", str(old_path), str(new_path)),
         ("delete", str(tmp_path / "folder")),
     ]
+
+
+def test_explorer_rename_refreshes_tab_control_labels(qapp, tmp_path):
+    settings = Settings(tmp_path)
+    tabs = TabManager(settings)
+    window = SimpleNamespace(_tab_manager=tabs)
+    controller = WorkspaceController(
+        MainWindowContext(window, settings, None, None)
+    )
+    old_path = tmp_path / "before.py"
+    new_path = tmp_path / "after&more.py"
+    try:
+        editor = tabs.new_tab(str(old_path), "pass\n")
+        editor.insert("changed = True\n")
+
+        controller._on_explorer_file_renamed(str(old_path), str(new_path))
+
+        side = tabs.tabBar().tabButton(0, QTabBar.ButtonPosition.RightSide)
+        assert tabs.tabText(0) == "after&&more.py"
+        assert tabs.tabToolTip(0) == str(new_path)
+        assert side.close_btn.toolTip() == "Close after&more.py"
+        assert side.close_btn.accessibleName() == "Close after&more.py"
+        assert side._dot.accessibleName() == (
+            f"{new_path.name} has unsaved changes"
+        )
+        assert editor.is_modified
+    finally:
+        tabs.close()
+        tabs.deleteLater()
+        qapp.processEvents()
 
 
 def test_explorer_folder_rename_updates_descendant_tab_paths(monkeypatch, tmp_path):
@@ -628,11 +650,7 @@ def test_explorer_folder_rename_updates_descendant_tab_paths(monkeypatch, tmp_pa
     assert nested.file_path == str(new_folder / "child.py")
     assert deeper.file_path == str(new_folder / "subfolder" / "other.py")
     assert sibling.file_path == str(tmp_path / "package-extra" / "keep.py")
-    assert tabs.tab_text == [(0, "child.py"), (1, "other.py")]
-    assert tabs.tooltips == [
-        (0, str(new_folder / "child.py")),
-        (1, str(new_folder / "subfolder" / "other.py")),
-    ]
+    assert tabs.updated_titles == [0, 1]
 
 
 def test_explorer_folder_delete_closes_descendant_tabs_with_posix_paths(monkeypatch):
@@ -1497,7 +1515,7 @@ def test_explorer_rename_and_delete_skip_non_editors_and_use_fallback_removal(
     controller._on_explorer_file_deleted(str(tmp_path / "folder"))
 
     assert editors[2].file_path == str(new)
-    assert tabs.tab_text == [(2, "new.py")]
+    assert tabs.updated_titles == [2]
     assert run_updates == [editors[2]]
     assert tabs.removed == [3, 2]
     assert editors[2].deleted_later is True
