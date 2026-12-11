@@ -7,7 +7,8 @@ from PyQt6.QtCore import Qt
 from PyQt6.Qsci import QsciScintilla
 from PyQt6.QtWidgets import QTabBar
 from meadowpy.constants import DEFAULT_WINDOW_LAYOUT_VERSION, DEFAULT_WINDOW_STATE
-from meadowpy.core.file_manager import LargeFileError
+from meadowpy.core.file_manager import FileManager, LargeFileError
+from meadowpy.core.recent_files import RecentFilesManager
 from meadowpy.core.settings import Settings
 from meadowpy.ui.tab_manager import TabManager
 from meadowpy.ui.controllers.workspace_controller import WorkspaceController
@@ -168,6 +169,9 @@ class WorkspaceEditor:
 
     def setModified(self, value):
         self.modified = value
+
+    def ensureLineVisible(self, line):
+        self.visible_line = line
 
     def setCursorPosition(self, line, col):
         self.cursor = (line, col)
@@ -808,15 +812,21 @@ def test_run_actions_stay_disabled_for_supported_non_python_files(
     ) == (False, False, False, True)
 
 
-def test_goto_line_reveals_folded_destination(qapp, tmp_path, monkeypatch):
+@pytest.mark.parametrize("navigation", ["go_to_line", "search_result"])
+def test_navigation_reveals_folded_destination(
+    qapp, tmp_path, monkeypatch, navigation
+):
     settings = Settings(tmp_path)
     tabs = TabManager(settings)
-    window = SimpleNamespace(_tab_manager=tabs)
-    controller = WorkspaceController(MainWindowContext(window, settings, None, None))
-    editor = tabs.new_tab(
-        str(tmp_path / "sample.py"),
-        "def first():\n    pass\n\ndef second():\n    pass\n",
+    path = tmp_path / "sample.py"
+    source = "def first():\n    pass\n\ndef second():\n    pass\n"
+    path.write_text(source, encoding="utf-8")
+    files = FileManager(settings, RecentFilesManager(settings))
+    window = SimpleNamespace(_tab_manager=tabs, _file_manager=files)
+    controller = WorkspaceController(
+        MainWindowContext(window, settings, files, None)
     )
+    editor = tabs.new_tab(str(path), source)
     try:
         tabs.show()
         qapp.processEvents()
@@ -824,11 +834,14 @@ def test_goto_line_reveals_folded_destination(qapp, tmp_path, monkeypatch):
         editor.foldLine(0)
         editor.foldLine(3)
         assert not editor.SendScintilla(QsciScintilla.SCI_GETLINEVISIBLE, 1)
-        monkeypatch.setattr(
-            workspace_module.QInputDialog, "getInt", lambda *args: (2, True)
-        )
-
-        controller.action_goto_line()
+        if navigation == "go_to_line":
+            monkeypatch.setattr(
+                workspace_module.QInputDialog, "getInt",
+                lambda *args: (2, True),
+            )
+            controller.action_goto_line()
+        else:
+            controller._on_search_navigate(str(path), 2)
 
         assert editor.getCursorPosition() == (1, 0)
         assert editor.SendScintilla(QsciScintilla.SCI_GETLINEVISIBLE, 1)

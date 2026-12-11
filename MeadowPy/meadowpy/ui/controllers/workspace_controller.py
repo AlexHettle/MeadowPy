@@ -396,6 +396,7 @@ class WorkspaceController(MainWindowController):
             large_file_mode=large_file_mode,
         )
         if editor:
+            editor.ensureLineVisible(line - 1)
             editor.setCursorPosition(line - 1, 0)
             editor.setFocus()
 
