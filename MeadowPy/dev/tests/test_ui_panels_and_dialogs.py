@@ -1232,6 +1232,36 @@ def test_replace_all_ends_undo_action_if_replacement_fails(qapp, monkeypatch):
         qapp.processEvents()
 
 
+@pytest.mark.parametrize("refinement", ["typing", "match_case"])
+def test_refining_find_keeps_the_current_occurrence(qapp, refinement):
+    editor = QsciScintilla()
+    window = FakeFindWindow(editor)
+    bar = FindReplaceBar(window)
+    try:
+        editor.setText("one one only")
+        editor.setCursorPosition(0, 0)
+        window.show()
+        bar.toggle_find()
+        if refinement == "typing":
+            QTest.keyClicks(bar._find_input, "on")
+        else:
+            bar._find_input.setText("on")
+            bar._case_btn.click()
+
+        assert editor.getSelection() == (0, 0, 0, 2)
+        QTest.keyClick(bar._find_input, Qt.Key.Key_Return)
+        assert editor.getSelection() == (0, 4, 0, 6)
+        QTest.keyClicks(bar._find_input, "ly")
+        assert editor.getSelection() == (0, 8, 0, 12)
+    finally:
+        window.close()
+        editor.close()
+        window.deleteLater()
+        editor.deleteLater()
+        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+        qapp.processEvents()
+
+
 def test_find_replace_bar_replaces_only_the_tracked_match(qapp):
     editor = FakeEditor()
     window = FakeFindWindow(editor)

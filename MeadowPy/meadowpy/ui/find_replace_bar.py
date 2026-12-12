@@ -158,8 +158,8 @@ class FindReplaceBar(QFrame):
         if editor:
             editor.setFocus()
 
-    def find_next(self) -> None:
-        """Find the next occurrence."""
+    def find_next(self, *, include_current: bool = False) -> None:
+        """Find forward, optionally reconsidering the active match."""
         editor = self._get_editor()
         if not editor:
             self._clear_active_match()
@@ -169,6 +169,10 @@ class FindReplaceBar(QFrame):
             self._clear_active_match()
             return
 
+        line, index = -1, -1
+        if include_current and self._selection_is_active_match(editor):
+            line, index, _, _ = editor.getSelection()
+
         found = editor.findFirst(
             text,
             self._regex_btn.isChecked(),
@@ -176,6 +180,7 @@ class FindReplaceBar(QFrame):
             self._word_btn.isChecked(),
             True,   # wrap around
             True,   # forward
+            line, index,
         )
         if not found:
             self._clear_active_match()
@@ -350,14 +355,14 @@ class FindReplaceBar(QFrame):
     def _on_find_text_changed(self, text: str) -> None:
         """Incremental search as the user types."""
         if text:
-            self.find_next()
+            self.find_next(include_current=True)
         else:
             self._clear_active_match()
             self._match_label.setText("")
 
     def _on_match_option_toggled(self, _checked: bool) -> None:
         """Refresh the current search after a match option changes."""
-        self.find_next()
+        self.find_next(include_current=True)
 
     def _get_editor(self) -> CodeEditor | None:
         return self._window._tab_manager.current_editor()
