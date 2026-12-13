@@ -1878,6 +1878,36 @@ def test_shortcut_reference_dialog_reflects_custom_shortcuts_and_reset(qapp, tmp
     dialog.deleteLater()
 
 
+@pytest.mark.parametrize("use_default", [False, True])
+def test_reset_shortcut_with_reassigned_default(
+    monkeypatch, qapp, tmp_path, use_default
+):
+    settings = Settings(tmp_path)
+    set_shortcut(settings, "file.save", "")
+    set_shortcut(settings, "file.save_as", "Ctrl+S")
+    dialog = ShortcutReferenceDialog(settings=settings)
+    dialog._select_shortcut("file.save")
+
+    def resolve(conflict):
+        if use_default:
+            conflict._choose_use()
+        else:
+            conflict.reject()
+        return conflict.result()
+
+    monkeypatch.setattr(
+        shortcut_reference_module._ShortcutConflictDialog, "exec", resolve
+    )
+    dialog._reset_btn.click()
+
+    bindings = (
+        get_shortcut(settings, "file.save"),
+        get_shortcut(settings, "file.save_as"),
+    )
+    assert bindings == (("Ctrl+S", "") if use_default else ("", "Ctrl+S"))
+    dialog.deleteLater()
+
+
 def test_shortcut_reference_dialog_clears_shortcut_from_capture(monkeypatch, qapp, tmp_path):
     settings = Settings(tmp_path)
     dialog = ShortcutReferenceDialog(settings=settings)

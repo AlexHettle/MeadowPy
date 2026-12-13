@@ -28,7 +28,6 @@ from meadowpy.core.shortcuts import (
     get_shortcut,
     normalize_shortcut,
     reset_all_shortcuts,
-    reset_shortcut,
     set_shortcut,
     shortcut_count,
     shortcut_from_key_event,
@@ -808,58 +807,45 @@ class ShortcutReferenceDialog(QDialog):
         )
 
     def _on_change_clicked(self) -> None:
+        self._edit_shortcut()
+
+    def _on_reset_current(self) -> None:
+        row = self._rows_by_id.get(self._selected_id)
+        if row is not None:
+            self._edit_shortcut(row.definition.default)
+
+    def _edit_shortcut(self, shortcut: str | None = None) -> None:
         row = self._rows_by_id.get(self._selected_id)
         if row is None:
             return
         definition = row.definition
         while True:
-            capture = _ShortcutCaptureDialog(
-                definition,
-                get_shortcut(self._settings, definition.id),
-                self,
-            )
-            if capture.exec() != QDialog.DialogCode.Accepted:
-                return
-
-            shortcut = capture.shortcut()
-            if not shortcut:
-                set_shortcut(self._settings, definition.id, "")
-                self._save_settings()
-                self._refresh_all()
-                return
+            if shortcut is None:
+                capture = _ShortcutCaptureDialog(
+                    definition,
+                    get_shortcut(self._settings, definition.id),
+                    self,
+                )
+                if capture.exec() != QDialog.DialogCode.Accepted:
+                    return
+                shortcut = capture.shortcut()
 
             conflict = find_shortcut_conflict(
-                self._settings,
-                definition.id,
-                shortcut,
+                self._settings, definition.id, shortcut
             )
             if conflict is None:
-                set_shortcut(self._settings, definition.id, shortcut)
-                self._save_settings()
-                self._refresh_all()
-                return
-
+                break
             conflict_dialog = _ShortcutConflictDialog(
-                shortcut,
-                definition,
-                conflict,
-                self,
+                shortcut, definition, conflict, self
             )
             if conflict_dialog.exec() != QDialog.DialogCode.Accepted:
                 return
-            if conflict_dialog.choice() == "pick":
-                continue
             if conflict_dialog.choice() == "use":
                 set_shortcut(self._settings, conflict.id, "")
-                set_shortcut(self._settings, definition.id, shortcut)
-                self._save_settings()
-                self._refresh_all()
-                return
+                break
+            shortcut = None
 
-    def _on_reset_current(self) -> None:
-        if not self._selected_id:
-            return
-        reset_shortcut(self._settings, self._selected_id)
+        set_shortcut(self._settings, definition.id, shortcut)
         self._save_settings()
         self._refresh_all()
 
