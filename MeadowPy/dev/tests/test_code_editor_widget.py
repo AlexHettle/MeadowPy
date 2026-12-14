@@ -1556,6 +1556,37 @@ class GuidePainterHarness:
         self.lines.append((x1, y1, x2, y2))
 
 
+def test_indentation_guides_follow_visible_code_after_folding(qapp, tmp_path):
+    editor = make_editor(qapp, tmp_path)
+    try:
+        editor._settings.set("editor.show_indentation_guides", True)
+        editor.resize(640, 240)
+        editor.setText(
+            "if True:\n" + "    pass\n" * 80
+            + "if True:\n    if True:\n        pass"
+        )
+        editor.show()
+        _colorise(editor)
+        editor.foldLine(0)
+        qapp.processEvents()
+        assert not editor.SendScintilla(editor.SCI_GETLINEVISIBLE, 1)
+
+        # Only the last line has a guide at column eight.
+        last = editor.lines() - 1
+        x = editor._guide_column_x(last, 8)
+        y = editor._line_y(last) + editor._line_height(last) // 2
+        assert 0 <= y < editor.viewport().height()
+
+        painter = GuidePainterHarness()
+        editor._draw_indentation_guides(painter)
+        assert any(
+            x1 == x2 == x and top <= y <= bottom
+            for x1, top, x2, bottom in painter.lines
+        )
+    finally:
+        dispose_editor(qapp, editor)
+
+
 class DrawGuidesHarness:
     _merge_line_segments = staticmethod(CodeEditor._merge_line_segments)
 
@@ -1579,8 +1610,8 @@ class DrawGuidesHarness:
         self._height = height
         self.guide_columns = []
 
-    def _visible_document_line_range(self):
-        return self.visible_range
+    def _visible_document_lines(self):
+        return range(*self.visible_range)
 
     def _effective_guide_indent_columns(self, line, tab_width):
         return self.indents.get(line, 0)
@@ -1688,9 +1719,12 @@ class VisibleRangeHarness:
     def firstVisibleLine(self):
         return 5
 
-    def SendScintilla(self, message):
-        self.send_calls.append(message)
-        return 10
+    def SendScintilla(self, message, *args):
+        self.send_calls.append((message, *args))
+        if message == QsciScintilla.SCI_LINESONSCREEN:
+            return 10
+        assert message == QsciScintilla.SCI_DOCLINEFROMVISIBLE
+        return args[0] // 2  # two display rows per wrapped line
 
     def lines(self):
         return 20
@@ -1710,15 +1744,17 @@ class VisibleRangeFallbackHarness:
         return 1
 
 
-def test_visible_document_line_range_uses_scintilla_and_widget_fallbacks():
+def test_visible_document_lines_use_scintilla_and_widget_fallbacks():
     normal = VisibleRangeHarness()
 
-    assert CodeEditor._visible_document_line_range(normal) == (5, 17)
-    assert normal.send_calls == [2370]
+    assert CodeEditor._visible_document_lines(normal) == list(range(2, 9))
+    assert normal.send_calls == [(QsciScintilla.SCI_LINESONSCREEN,)] + [
+        (QsciScintilla.SCI_DOCLINEFROMVISIBLE, row) for row in range(5, 17)
+    ]
 
     fallback = VisibleRangeFallbackHarness()
 
-    assert CodeEditor._visible_document_line_range(fallback) == (0, 1)
+    assert CodeEditor._visible_document_lines(fallback) == [0]
 
 
 class GeometryHarness:

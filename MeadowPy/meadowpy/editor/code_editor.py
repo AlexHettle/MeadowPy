@@ -294,8 +294,8 @@ class CodeEditor(QsciScintilla):
         else:
             guide_color = QColor("#B8C0C8")
 
-        first_line, last_line = self._visible_document_line_range()
-        if last_line <= first_line:
+        visible_lines = self._visible_document_lines()
+        if not visible_lines:
             return
 
         painter.setRenderHint(QPainter.RenderHint.Antialiasing, False)
@@ -305,7 +305,7 @@ class CodeEditor(QsciScintilla):
         painter.setPen(pen)
 
         segments: dict[tuple[int, int], list[tuple[int, int]]] = {}
-        for line in range(first_line, last_line):
+        for line in visible_lines:
             indent_columns = self._effective_guide_indent_columns(line, tab_width)
             if indent_columns < tab_width:
                 continue
@@ -326,20 +326,31 @@ class CodeEditor(QsciScintilla):
             for top, bottom in self._merge_line_segments(line_segments):
                 painter.drawLine(x, top, x, bottom)
 
-    def _visible_document_line_range(self) -> tuple[int, int]:
-        """Return the physical document lines currently worth painting."""
+    def _visible_document_lines(self) -> list[int]:
+        """Return document lines represented by the viewport's display rows."""
         try:
-            first_line = self.firstVisibleLine()
+            first_row = self.firstVisibleLine()
         except AttributeError:
-            first_line = 0
+            first_row = 0
 
         try:
-            lines_on_screen = int(self.SendScintilla(2370))  # SCI_LINESONSCREEN
+            rows = int(self.SendScintilla(QsciScintilla.SCI_LINESONSCREEN))
         except (TypeError, RuntimeError):
-            lines_on_screen = max(self.height() // max(self.fontMetrics().height(), 1), 1)
+            rows = max(self.height() // max(self.fontMetrics().height(), 1), 1)
+            stop = min(self.lines(), first_row + rows + 2)
+            return list(range(first_row, stop))
 
-        last_line = min(self.lines(), first_line + lines_on_screen + 2)
-        return max(first_line, 0), max(last_line, 0)
+        line_count = self.lines()
+        lines = []
+        for row in range(first_row, first_row + rows + 2):
+            line = self.SendScintilla(
+                QsciScintilla.SCI_DOCLINEFROMVISIBLE, row
+            )
+            if not 0 <= line < line_count:
+                break
+            if not lines or lines[-1] != line:
+                lines.append(line)
+        return lines
 
     def _guide_column_x(self, line: int, column: int) -> int:
         """Return the x-coordinate for a visual column on a document line."""
