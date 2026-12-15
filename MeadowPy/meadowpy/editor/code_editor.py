@@ -640,6 +640,19 @@ class CodeEditor(QsciScintilla):
         self._update_phantom_breakpoint(event.pos().x(), event.pos().y())
         self._update_fold_hover(event.pos().x(), event.pos().y())
 
+    def viewportEvent(self, event) -> bool:  # noqa: N802
+        if (
+            event.type() in (
+                QEvent.Type.MouseButtonPress, QEvent.Type.MouseButtonDblClick
+            )
+            and event.button() == Qt.MouseButton.LeftButton
+            and self._breakpoint_hover_margin_at_x(event.pos().x())
+            and self._line_from_mouse_y(event.pos().y()) is None
+        ):
+            # Scintilla would clamp a gutter click below EOF to the last line.
+            return True
+        return super().viewportEvent(event)
+
     def mousePressEvent(self, event) -> None:  # noqa: N802
         if event.button() == Qt.MouseButton.LeftButton:
             line = self._fold_header_from_point(event.pos().x(), event.pos().y())
@@ -1475,15 +1488,11 @@ class CodeEditor(QsciScintilla):
 
     def _line_from_mouse_y(self, y: int) -> int | None:
         """Resolve a widget y-coordinate to a document line."""
-        lookup_x = sum(int(self.marginWidth(i) or 0) for i in range(5)) + 1
-        pos = self.SendScintilla(2022, lookup_x, y)  # SCI_POSITIONFROMPOINT
-        if pos < 0:
+        if y < 0:
             return None
-
-        line, _column = self.lineIndexFromPosition(pos)
-        if line < 0 or line >= self.lines():
-            return None
-        return line
+        row = self.firstVisibleLine() + y // max(1, self._line_height(0))
+        line = self.SendScintilla(QsciScintilla.SCI_DOCLINEFROMVISIBLE, row)
+        return line if 0 <= line < self.lines() else None
 
     def _set_phantom_breakpoint(
         self,

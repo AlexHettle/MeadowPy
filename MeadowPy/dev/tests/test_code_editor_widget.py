@@ -8,6 +8,7 @@ import pytest
 from helpers import DummySignal
 from PyQt6.QtCore import QCoreApplication, QEvent, QPoint, QPointF, Qt
 from PyQt6.QtGui import QColor, QHelpEvent, QImage, QKeyEvent, QMouseEvent, QPainter, QWheelEvent
+from PyQt6.QtTest import QTest
 from PyQt6.Qsci import (
     QsciLexerJSON,
     QsciLexerMarkdown,
@@ -1161,12 +1162,15 @@ class PhantomBreakpointHarness:
     def marginWidth(self, index):
         return self.widths.get(index, 0)
 
-    def SendScintilla(self, message, x, y):
-        assert message == 2022
-        return 40
+    def firstVisibleLine(self):
+        return 0
 
-    def lineIndexFromPosition(self, _pos):
-        return self.line, 0
+    def _line_height(self, line):
+        return 12
+
+    def SendScintilla(self, message, row):
+        assert message == QsciScintilla.SCI_DOCLINEFROMVISIBLE
+        return self.line
 
     def lines(self):
         return 5
@@ -1197,6 +1201,37 @@ class PhantomBreakpointHarness:
 
     def get_breakpoint_rejection_reason(self, line):
         return self.rejection_reason
+
+
+@pytest.mark.parametrize("click", [QTest.mouseClick, QTest.mouseDClick])
+def test_breakpoint_gutter_ignores_clicks_below_eof(qapp, tmp_path, click):
+    editor = make_editor(qapp, tmp_path)
+    try:
+        editor.resize(640, 300)
+        editor.setText("a = 1\n\nb = 2")
+        editor.show()
+        qapp.processEvents()
+
+        x = editor.marginWidth(0) + editor.marginWidth(1) + 1
+        blank_line = QPoint(x, editor._line_y(1) + editor._line_height(1) // 2)
+        below = QPoint(x, editor._line_y(2) + editor._line_height(2) + 1)
+        assert editor.viewport().rect().contains(below)
+
+        # A real blank line targets the next executable statement.
+        QTest.mouseClick(
+            editor.viewport(), Qt.MouseButton.LeftButton, pos=blank_line
+        )
+        assert editor.get_breakpoints() == {2}
+
+        QTest.mouseMove(editor.viewport(), blank_line)
+        assert editor._phantom_breakpoint_line == 2
+        click(editor.viewport(), Qt.MouseButton.LeftButton, pos=below)
+        assert editor.get_breakpoints() == {2}
+        QTest.mouseMove(editor.viewport(), below)
+        assert editor._phantom_breakpoint_line is None
+        assert editor._get_breakpoint_tooltip(x, below.y()) is None
+    finally:
+        dispose_editor(qapp, editor)
 
 
 def test_breakpoint_hover_is_dedicated_lane_with_add_and_remove_states():
@@ -1245,10 +1280,8 @@ def test_breakpoint_tooltips_explain_every_lane_state():
     harness.supports_breakpoints = True
     assert harness._get_breakpoint_tooltip(5, 12) is None
 
-    harness.line = None
-    harness.SendScintilla = lambda *args: -1
+    harness.line = harness.lines()
     assert harness._get_breakpoint_tooltip(40, 12) is None
-    harness.SendScintilla = lambda *args: 40
     harness.line = 1
 
     harness.resolved_line = None
