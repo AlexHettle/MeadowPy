@@ -261,6 +261,7 @@ class WorkspaceController(MainWindowController):
             editor.file_path = path
             editor.setModified(False)
             self._tab_manager.update_tab_title(self._tab_manager.currentIndex())
+            self.setWindowTitle(f"{editor.display_name} - {APP_NAME}")
             self._update_run_file_button(editor)
             return True
         if getattr(self._file_manager, "last_save_error", None) is not None:

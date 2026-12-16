@@ -5,8 +5,12 @@ import meadowpy.ui.controllers.workspace_controller as workspace_module
 import pytest
 from PyQt6.QtCore import Qt
 from PyQt6.Qsci import QsciScintilla
-from PyQt6.QtWidgets import QTabBar
-from meadowpy.constants import DEFAULT_WINDOW_LAYOUT_VERSION, DEFAULT_WINDOW_STATE
+from PyQt6.QtWidgets import QFileDialog, QMainWindow, QTabBar
+from meadowpy.constants import (
+    APP_NAME,
+    DEFAULT_WINDOW_LAYOUT_VERSION,
+    DEFAULT_WINDOW_STATE,
+)
 from meadowpy.core.file_manager import FileManager, LargeFileError
 from meadowpy.core.recent_files import RecentFilesManager
 from meadowpy.core.settings import Settings
@@ -303,27 +307,39 @@ class RecordingPanel:
         self.cleared += 1
 
 
-def test_save_and_save_as_update_editor_state_and_tab_title(tmp_path):
-    editor = WorkspaceEditor(str(tmp_path / "demo.py"), "print('save')")
-    tabs = WorkspaceTabs([editor])
-    file_manager = SimpleNamespace(
-        saved=[],
-        save_file=lambda path, text: file_manager.saved.append((path, text)) or True,
-        save_file_as=lambda text, parent=None: str(tmp_path / "saved_as.py"),
-    )
-    window = SimpleNamespace(_tab_manager=tabs, _file_manager=file_manager)
+def test_save_and_save_as_update_titles(qapp, tmp_path, monkeypatch):
+    settings = Settings(tmp_path)
+    manager = FileManager(settings, RecentFilesManager(settings))
+    window = QMainWindow()
+    tabs = TabManager(settings, manager, window)
+    window._tab_manager = tabs
+    window._file_manager = manager
     controller = WorkspaceController(
-        MainWindowContext(window, MutableSettings(), file_manager, None)
+        MainWindowContext(window, settings, manager, None)
     )
+    original = tmp_path / "demo.py"
+    destination = tmp_path / "saved_as.py"
+    monkeypatch.setattr(
+        QFileDialog, "getSaveFileName", lambda *args: (str(destination), "")
+    )
+    try:
+        editor = tabs.new_tab(str(original), "print('save')")
+        assert controller.action_save()
+        assert original.read_text() == editor.text()
+        assert tabs.tabText(0) == original.name
 
-    controller.action_save()
-    editor.file_path = None
-    controller.action_save()
-
-    assert file_manager.saved == [(str(tmp_path / "demo.py"), "print('save')")]
-    assert editor.file_path == str(tmp_path / "saved_as.py")
-    assert editor.modified is False
-    assert tabs.updated_titles == [0, 0]
+        editor = tabs.new_tab(content="print('first save')")
+        window.setWindowTitle(f"{editor.display_name} - {APP_NAME}")
+        assert controller.action_save()
+        assert destination.read_text() == editor.text()
+        assert editor.file_path == str(destination)
+        assert not editor.isModified()
+        assert tabs.tabText(tabs.currentIndex()) == destination.name
+        assert window.windowTitle() == f"{destination.name} - {APP_NAME}"
+    finally:
+        window.close()
+        window.deleteLater()
+        qapp.processEvents()
 
 
 def test_save_failure_keeps_editor_dirty_and_reports_error(monkeypatch, tmp_path):
