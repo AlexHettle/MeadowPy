@@ -1145,6 +1145,7 @@ def test_tab_changed_and_settings_changed_refresh_dependent_ui(monkeypatch, qapp
     problems = RecordingPanel()
     status = SimpleNamespace(
         cursor_updates=[],
+        clear_cursor_position=lambda: status.cursor_updates.append(None),
         lint_counts=[],
         indent_updates=0,
         update_cursor_position=lambda line, col: status.cursor_updates.append((line, col)),
@@ -1202,7 +1203,7 @@ def test_tab_changed_and_settings_changed_refresh_dependent_ui(monkeypatch, qapp
     controller._on_preferences_applied(("editor.font_family",))
 
     assert ("title", "active.py - MeadowPy") in calls
-    assert status.cursor_updates == [(1, 4), (2, 8)]
+    assert status.cursor_updates == [(1, 4), (2, 8), None]
     assert ("outline", editor) in calls
     assert "lint" in calls
     assert "interpreter" in calls

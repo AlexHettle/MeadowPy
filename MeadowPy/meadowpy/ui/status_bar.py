@@ -42,7 +42,7 @@ class StatusBarManager:
         self._status_bar = status_bar
         self._settings = settings
 
-        self._cursor_label = QLabel("Ln 1, Col 1")
+        self._cursor_label = QLabel()
         self._cursor_label.setToolTip("Current line and column number in the editor")
 
         self._encoding_label = QLabel("UTF-8")
@@ -87,6 +87,9 @@ class StatusBarManager:
 
     def update_cursor_position(self, line: int, col: int) -> None:
         self._cursor_label.setText(f"Ln {line + 1}, Col {col + 1}")
+
+    def clear_cursor_position(self) -> None:
+        self._cursor_label.clear()
 
     def update_encoding(self, encoding: str) -> None:
         self._encoding_label.setText(encoding)

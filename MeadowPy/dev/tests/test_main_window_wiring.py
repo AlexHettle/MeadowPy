@@ -134,6 +134,37 @@ def test_full_window_step_into_print_does_not_abort(qapp, tmp_path):
         qapp.processEvents()
 
 
+def test_cursor_status_tracks_leaving_and_returning_to_editor(qapp, tmp_path):
+    settings = Settings(tmp_path)
+    settings.set("editor.linting_enabled", False)
+    settings.set("ollama.auto_connect", False)
+    settings.set("repl.auto_start", False)
+    recent = RecentFilesManager(settings)
+    window = MainWindow(settings, FileManager(settings, recent), recent)
+    try:
+        tabs = window._tab_manager
+        label = window._status_bar_manager._cursor_label
+        editor = tabs.open_file_in_tab(str(tmp_path / "demo.py"), "one\ntwo")
+        editor.setCursorPosition(1, 3)
+        assert label.text() == "Ln 2, Col 4"
+
+        window.action_show_welcome()
+        assert tabs.current_editor() is None
+        assert label.text() == ""
+        editor.setCursorPosition(0, 1)
+        assert label.text() == ""
+
+        tabs.setCurrentWidget(editor)
+        assert label.text() == "Ln 1, Col 2"
+        window.action_close_tab()
+        assert tabs.current_editor() is None
+        assert label.text() == ""
+    finally:
+        window._shutdown_background_work()
+        window.deleteLater()
+        qapp.processEvents()
+
+
 def test_switching_to_invalid_python_clears_previous_outline(qapp, tmp_path):
     settings = Settings(tmp_path)
     settings.set("editor.linting_enabled", False)

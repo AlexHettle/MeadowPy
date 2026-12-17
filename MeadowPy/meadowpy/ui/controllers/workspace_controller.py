@@ -637,6 +637,7 @@ class WorkspaceController(MainWindowController):
             self._update_interpreter_label()
         else:
             self.setWindowTitle(APP_NAME)
+            self._status_bar_manager.clear_cursor_position()
             lint_timer = getattr(self, "_lint_timer", None)
             timer_stop = getattr(lint_timer, "stop", None)
             if callable(timer_stop):
@@ -712,10 +713,9 @@ class WorkspaceController(MainWindowController):
         return False
 
     def _on_cursor_moved(self, line: int, col: int) -> None:
-        self._status_bar_manager.update_cursor_position(line, col)
-        # Update AI context with current cursor position
         editor = self._tab_manager.current_editor()
         if isinstance(editor, CodeEditor):
+            self._status_bar_manager.update_cursor_position(line, col)
             self._update_ai_context(editor, line=line)
 
     def _on_settings_changed(self, key: str, value) -> None:
