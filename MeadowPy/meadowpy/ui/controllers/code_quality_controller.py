@@ -138,6 +138,7 @@ class CodeQualityController(MainWindowController):
         """Navigate editor to location when problem row is clicked."""
         editor = self._tab_manager.current_editor()
         if editor:
+            editor.ensureLineVisible(line)
             editor.setCursorPosition(line, col)
             editor.setFocus()
 

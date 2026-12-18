@@ -2,6 +2,8 @@ from types import SimpleNamespace
 
 import meadowpy.ui.controllers.code_quality_controller as code_quality_module
 import pytest
+from meadowpy.core.settings import Settings
+from meadowpy.editor.code_editor import CodeEditor
 from meadowpy.ui.controllers.code_quality_controller import CodeQualityController
 from meadowpy.ui.controllers.window_context import MainWindowContext
 
@@ -173,15 +175,32 @@ def test_lint_error_updates_problem_panel_and_clears_counts():
     assert window._status_bar_manager.counts == (0, 0)
 
 
-def test_problem_navigation_moves_current_editor():
+def test_problem_navigation_reveals_folded_line(qapp, tmp_path):
     controller, window = make_controller()
-    editor = FakeEditor()
+    editor = CodeEditor(Settings(tmp_path))
     window._tab_manager = SimpleNamespace(current_editor=lambda: editor)
+    try:
+        editor.setText(
+            "def first():\n    pass\n\ndef second():\n    missing\n"
+        )
+        editor.show()
+        qapp.processEvents()
+        editor.SendScintilla(editor.SCI_COLOURISE, 0, -1)
+        editor.foldLine(0)
+        editor.foldLine(3)
+        assert not editor.SendScintilla(editor.SCI_GETLINEVISIBLE, 1)
+        assert not editor.SendScintilla(editor.SCI_GETLINEVISIBLE, 4)
 
-    controller._on_problem_navigate(4, 2)
+        controller._on_problem_navigate(4, 4)
 
-    assert editor.cursor == (4, 2)
-    assert editor.focused is True
+        assert editor.SendScintilla(editor.SCI_GETLINEVISIBLE, 4)
+        assert editor.getCursorPosition() == (4, 4)
+        assert not editor.SendScintilla(editor.SCI_GETLINEVISIBLE, 1)
+        assert editor.hasFocus()
+    finally:
+        editor.close()
+        editor.deleteLater()
+        qapp.processEvents()
 
 
 def test_editor_text_changed_and_file_saved_debounce_outline_and_lint(monkeypatch):
