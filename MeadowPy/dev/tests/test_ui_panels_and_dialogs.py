@@ -2008,6 +2008,27 @@ def test_shortcut_reference_dialog_handles_conflict_pick_and_use(monkeypatch, qa
     dialog.deleteLater()
 
 
+def test_file_explorer_labels_filesystem_root(qapp, tmp_path):
+    from unittest.mock import patch
+
+    panel = FileExplorerPanel()
+    try:
+        panel.set_root_folder(str(tmp_path))
+        assert panel._project_badge.text() == tmp_path.name.upper()
+
+        # Keep the tree on the temporary folder while selecting a drive root.
+        root = tmp_path.anchor
+        with patch.object(panel, "_fs_model", wraps=panel._fs_model) as model:
+            model.setRootPath.return_value = None
+            model.index.return_value = panel._proxy.mapToSource(
+                panel._tree.rootIndex()
+            )
+            panel.set_root_folder(root)
+        assert panel._project_badge.text() == root.upper()
+    finally:
+        panel.deleteLater()
+
+
 def test_file_explorer_context_actions_create_rename_delete_and_theme(monkeypatch, qapp, tmp_path):
     from meadowpy.ui import file_explorer as file_explorer_module
 

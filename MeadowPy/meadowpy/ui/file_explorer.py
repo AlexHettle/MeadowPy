@@ -631,7 +631,7 @@ class FileExplorerPanel(QDockWidget):
         self._tree.sortByColumn(0, Qt.SortOrder.AscendingOrder)
 
         # Update pill badge
-        folder_name = Path(folder_path).name
+        folder_name = Path(folder_path).name or folder_path
         self._project_badge.setText(folder_name.upper())
         self._project_badge.setToolTip(f"{folder_path}\n\nClick to switch project folder")
 
