@@ -175,13 +175,15 @@ def test_lint_error_updates_problem_panel_and_clears_counts():
     assert window._status_bar_manager.counts == (0, 0)
 
 
-def test_problem_navigation_reveals_folded_line(qapp, tmp_path):
+@pytest.mark.parametrize("panel", ["problems", "outline"])
+def test_navigation_reveals_folded_line(qapp, tmp_path, panel):
     controller, window = make_controller()
     editor = CodeEditor(Settings(tmp_path))
     window._tab_manager = SimpleNamespace(current_editor=lambda: editor)
     try:
         editor.setText(
-            "def first():\n    pass\n\ndef second():\n    missing\n"
+            "class First:\n    pass\n\n"
+            "class Second:\n    def method(self): pass\n"
         )
         editor.show()
         qapp.processEvents()
@@ -191,10 +193,15 @@ def test_problem_navigation_reveals_folded_line(qapp, tmp_path):
         assert not editor.SendScintilla(editor.SCI_GETLINEVISIBLE, 1)
         assert not editor.SendScintilla(editor.SCI_GETLINEVISIBLE, 4)
 
-        controller._on_problem_navigate(4, 4)
+        if panel == "outline":
+            controller._on_outline_navigate(4)
+            expected_column = 0
+        else:
+            controller._on_problem_navigate(4, 4)
+            expected_column = 4
 
         assert editor.SendScintilla(editor.SCI_GETLINEVISIBLE, 4)
-        assert editor.getCursorPosition() == (4, 4)
+        assert editor.getCursorPosition() == (4, expected_column)
         assert not editor.SendScintilla(editor.SCI_GETLINEVISIBLE, 1)
         assert editor.hasFocus()
     finally:

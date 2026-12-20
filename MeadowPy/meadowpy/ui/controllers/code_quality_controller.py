@@ -102,6 +102,7 @@ class CodeQualityController(MainWindowController):
         """Navigate editor to line when outline item is clicked."""
         editor = self._tab_manager.current_editor()
         if editor:
+            editor.ensureLineVisible(line)
             editor.setCursorPosition(line, 0)
             editor.setFocus()
 
