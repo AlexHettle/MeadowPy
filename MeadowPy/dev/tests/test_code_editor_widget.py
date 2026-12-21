@@ -155,7 +155,7 @@ def test_find_enclosing_def_targets_async_function(
 @pytest.mark.parametrize(
     ("signature", "body", "insert_line"),
     [
-        ("def greet(\n    name,\n):", "    return name", 3),
+        ("def greet(\n    name,\n):  # greeting", "    return name", 3),
         ("async def fetch(\n    url,\n):", "    return url", 3),
         ("class Client(\n    Base,\n):", "    pass", 3),
         (
@@ -203,6 +203,18 @@ def test_find_enclosing_def_rejects_incomplete_signature(qapp, tmp_path, source)
         editor.setText(source)
 
         assert editor._find_enclosing_def(editor.lines() - 1) is None
+    finally:
+        dispose_editor(qapp, editor)
+
+
+@pytest.mark.parametrize(
+    "source", ["def f(): return 1  # end", "class C: pass"]
+)
+def test_inline_suite_has_no_docstring_insertion_line(qapp, tmp_path, source):
+    editor = make_editor(qapp, tmp_path)
+    try:
+        editor.setText(source + "\n")
+        assert editor._find_enclosing_def(0) is None
     finally:
         dispose_editor(qapp, editor)
 

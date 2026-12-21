@@ -844,10 +844,16 @@ class CodeEditor(QsciScintilla):
         signature_lines = (self.text(i) for i in range(def_line, total_lines))
         try:
             tokens = tokenize.generate_tokens(lambda: next(signature_lines, ""))
+            ends_with_colon = False
             for token in tokens:
                 if token.type == tokenize.NEWLINE:
+                    # An inline body has no following line for a docstring.
+                    if not ends_with_colon:
+                        return None
                     insert_line = def_line + token.end[0]
                     break
+                if token.type not in (tokenize.COMMENT, tokenize.NL):
+                    ends_with_colon = token.exact_type == tokenize.COLON
         except (IndentationError, tokenize.TokenError):
             return None  # no safe insertion point in an unfinished signature
         body_lines.extend(
