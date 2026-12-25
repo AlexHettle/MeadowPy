@@ -1,6 +1,6 @@
 """VS Code-style floating find/replace bar."""
 
-from PyQt6.QtCore import QEvent, QPoint, Qt
+from PyQt6.QtCore import QEvent, QPoint, QSignalBlocker, Qt
 from PyQt6.QtWidgets import (
     QFrame, QGridLayout, QHBoxLayout, QVBoxLayout, QLineEdit,
     QPushButton, QLabel, QWidget,
@@ -158,7 +158,12 @@ class FindReplaceBar(QFrame):
         if editor:
             editor.setFocus()
 
-    def find_next(self, *, include_current: bool = False) -> None:
+    def find_next(
+        self,
+        *,
+        include_current: bool = False,
+        start: tuple[int, int] = (-1, -1),
+    ) -> None:
         """Find forward, optionally reconsidering the active match."""
         editor = self._get_editor()
         if not editor:
@@ -169,7 +174,7 @@ class FindReplaceBar(QFrame):
             self._clear_active_match()
             return
 
-        line, index = -1, -1
+        line, index = start
         if include_current and self._selection_is_active_match(editor):
             line, index, _, _ = editor.getSelection()
 
@@ -284,7 +289,10 @@ class FindReplaceBar(QFrame):
         if editor and editor.hasSelectedText():
             selected = editor.selectedText()
             if "\n" not in selected:
-                self._find_input.setText(selected)
+                start = editor.getSelection()[:2]
+                with QSignalBlocker(self._find_input):
+                    self._find_input.setText(selected)
+                self.find_next(start=start)
 
         self._reposition()
         self.show()

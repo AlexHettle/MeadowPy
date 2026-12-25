@@ -1262,6 +1262,31 @@ def test_refining_find_keeps_the_current_occurrence(qapp, refinement):
         qapp.processEvents()
 
 
+@pytest.mark.parametrize("previous_query", ["", "one"])
+def test_open_replace_targets_selected_occurrence(qapp, previous_query):
+    editor = QsciScintilla()
+    window = FakeFindWindow(editor)
+    bar = FindReplaceBar(window)
+    try:
+        editor.setText("one one")
+        editor.setCursorPosition(0, 4)
+        bar._find_input.setText(previous_query)
+        editor.setSelection(0, 0, 0, 3)
+        bar.toggle_replace()
+        bar._replace_input.setText("two")
+        bar._replace_btn.click()
+
+        assert editor.text() == "two one"
+        assert editor.getSelection() == (0, 4, 0, 7)
+    finally:
+        window.close()
+        editor.close()
+        window.deleteLater()
+        editor.deleteLater()
+        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+        qapp.processEvents()
+
+
 def test_find_replace_bar_replaces_only_the_tracked_match(qapp):
     editor = FakeEditor()
     window = FakeFindWindow(editor)
