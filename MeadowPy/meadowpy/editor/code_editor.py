@@ -1,6 +1,7 @@
 """Core code editor widget based on QScintilla."""
 
 import ast
+import re
 import tokenize
 from bisect import bisect_left
 from collections.abc import Iterable, Mapping
@@ -29,6 +30,11 @@ from meadowpy.editor.editor_config import EditorConfigurator
 from meadowpy.editor.smart_indent import SmartIndentHandler
 from meadowpy.editor.auto_close import AutoCloseHandler
 from meadowpy.resources.resource_loader import theme_is_dark
+
+
+PYTHON_DEFINITION_HEADER = re.compile(
+    r"^([ \t\f]*)(?:(?:async[ \t\f]+)?def|class)[ \t\f]+"
+)
 
 
 # Marker IDs for gutter symbols.  Keep these below Scintilla's reserved fold
@@ -812,19 +818,16 @@ class CodeEditor(QsciScintilla):
         signature (where the docstring should go).  Returns *None* if
         no enclosing definition is found.
         """
-        import re as _re
-
         if line < 0:
             return None
 
         # Scan upward to find the nearest def/class line at the same or
         # lower indentation level.
-        def_re = _re.compile(r"^(\s*)((?:async\s+)?def |class )")
         def_line = -1
         def_indent = 0
         for i in range(line, -1, -1):
             text = self.text(i)
-            m = def_re.match(text)
+            m = PYTHON_DEFINITION_HEADER.match(text)
             if m:
                 def_line = i
                 def_indent = len(m.group(1))

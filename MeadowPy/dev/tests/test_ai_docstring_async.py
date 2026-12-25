@@ -10,6 +10,34 @@ from meadowpy.editor.code_editor import CodeEditor
 from tests.test_ai_assistant_controller import make_controller
 
 
+@pytest.mark.parametrize(
+    "header",
+    ["def\tfetch(self):", "async\tdef\tfetch(self):", "class\tInner:"],
+)
+def test_generate_docstring_targets_tab_separated_declaration(
+    qapp, tmp_path, header
+):
+    editor = CodeEditor(Settings(tmp_path))
+    declaration = f"    {header}\n        pass"
+    try:
+        editor.setText(f"class Outer:\n{declaration}")
+        code, insert_line = editor._find_enclosing_def(2)
+        assert (code, insert_line) == (declaration, 2)
+
+        controller, _ = make_controller(editor)
+        controller._on_ai_docstring_requested(code, insert_line)
+        controller._on_code_insert_requested('"""Inner documentation."""')
+
+        outer = ast.parse(editor.text()).body[0]
+        assert ast.get_docstring(outer) is None
+        assert ast.get_docstring(outer.body[0]) == "Inner documentation."
+    finally:
+        editor.close()
+        editor.deleteLater()
+        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+        qapp.processEvents()
+
+
 @pytest.mark.parametrize("keyword", ["def", "async def"])
 @pytest.mark.parametrize(
     ("prefix", "indent"),
