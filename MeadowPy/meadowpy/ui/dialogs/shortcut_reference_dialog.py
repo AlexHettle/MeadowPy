@@ -551,9 +551,9 @@ class ShortcutReferenceDialog(QDialog):
 
         body.addWidget(sidebar)
 
-        detail = QFrame()
-        detail.setObjectName("shortcutDetailPane")
-        detail_layout = QVBoxLayout(detail)
+        self._detail_pane = QFrame()
+        self._detail_pane.setObjectName("shortcutDetailPane")
+        detail_layout = QVBoxLayout(self._detail_pane)
         detail_layout.setContentsMargins(30, 28, 26, 24)
         detail_layout.setSpacing(12)
 
@@ -622,13 +622,13 @@ class ShortcutReferenceDialog(QDialog):
         status_row.addWidget(self._reset_btn)
         detail_layout.addLayout(status_row)
 
-        body.addWidget(detail, 1)
+        body.addWidget(self._detail_pane, 1)
 
         self._no_results = QLabel("No matching shortcuts found.")
         self._no_results.setObjectName("shortcutNoResults")
         self._no_results.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self._no_results.setVisible(False)
-        root.addWidget(self._no_results)
+        body.addWidget(self._no_results, 1)
 
         footer = QFrame()
         footer.setObjectName("shortcutFooter")
@@ -689,6 +689,7 @@ class ShortcutReferenceDialog(QDialog):
                     row.definition.id == self._selected_id and not row.isHidden()
                     for row in section._rows
                 )
+        self._detail_pane.setVisible(any_visible)
         self._no_results.setVisible(not any_visible)
         if first_visible_id and not selected_visible:
             self._select_shortcut(first_visible_id)

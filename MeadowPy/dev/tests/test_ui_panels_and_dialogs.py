@@ -1746,13 +1746,19 @@ def test_shortcut_reference_dialog_filters_categories_rows_and_empty_state(qapp)
     assert dialog._selected_id.startswith("debug.")
     assert dialog._no_results.isHidden()
 
-    dialog._on_filter("ctrl+shift+definitely-missing")
+    dialog._search.setText("ctrl+shift+definitely-missing")
     assert all(card.isHidden() for card in dialog._cards)
     assert not dialog._no_results.isHidden()
+    assert not dialog._detail_title.isVisibleTo(dialog)
+    assert not dialog._change_btn.isVisibleTo(dialog)
+    assert not dialog._reset_btn.isVisibleTo(dialog)
 
-    dialog._on_filter("")
+    dialog._search.clear()
     assert all(not card.isHidden() for card in dialog._cards)
     assert dialog._no_results.isHidden()
+    assert dialog._detail_title.isVisibleTo(dialog)
+    assert dialog._change_btn.isVisibleTo(dialog)
+    assert dialog._reset_btn.isVisibleTo(dialog)
     dialog.deleteLater()
 
 
