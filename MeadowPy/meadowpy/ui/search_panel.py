@@ -438,8 +438,16 @@ class SearchPanel(QDockWidget):
 
         # Add the line-level child item
         preview = result.line_text.strip()
-        if len(preview) > 200:
-            preview = preview[:200] + "…"
+        preview_limit = 200
+        if len(preview) > preview_limit:
+            leading = len(result.line_text) - len(result.line_text.lstrip())
+            column = result.column - leading
+            start = min(max(0, column - preview_limit // 2),
+                        len(preview) - preview_limit)
+            end = start + preview_limit
+            left = "…" if start else ""
+            right = "…" if end < len(preview) else ""
+            preview = left + preview[start:end] + right
         child_text = f"  {result.line_num}: {preview}"
         child = QTreeWidgetItem(file_item, [child_text])
         child.setData(0, Qt.ItemDataRole.UserRole, result.file_path)

@@ -662,6 +662,36 @@ def test_search_worker_reports_real_matches_and_ignores_unsuitable_files(tmp_pat
     assert cancelled_totals == [0]
 
 
+def test_search_panel_long_line_previews_include_the_match(qapp, tmp_path):
+    lines = [
+        "    needle" + "x" * 300,
+        " " * 250 + "é" * 300 + "needle" + "x" * 300,
+        "x" * 300 + "needle",
+    ]
+    (tmp_path / "notes.txt").write_text("\n".join(lines), encoding="utf-8")
+    panel = SearchPanel()
+    try:
+        panel.set_root_path(str(tmp_path))
+        worker = SearchWorker(str(tmp_path), "needle", True, False)
+        worker.match_found.connect(panel._on_match_found)
+        worker.run()
+
+        group = panel._tree.topLevelItem(0)
+        assert group.childCount() == 3
+        for row in range(3):
+            label = group.child(row).text(0)
+            prefix = f"  {row + 1}: "
+            assert label.startswith(prefix)
+            preview = label[len(prefix):]
+            assert "needle" in preview
+            assert len(preview) <= 202
+            assert preview.startswith("…") == (row > 0)
+            assert preview.endswith("…") == (row < 2)
+    finally:
+        panel.close()
+        panel.deleteLater()
+
+
 def test_search_panel_builds_grouped_results_and_navigates(qapp, tmp_path):
     panel = SearchPanel()
     panel.set_root_path(str(tmp_path))
