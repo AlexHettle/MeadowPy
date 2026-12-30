@@ -327,6 +327,22 @@ class AIAssistantController(MainWindowController):
             display_text=display_text,
         )
 
+    @staticmethod
+    def _docstring_body_indent(
+        editor: CodeEditor, line: int, header_indent: str
+    ) -> str:
+        """Use the first body statement's indentation, including tabs."""
+        for index in range(line, editor.lines()):
+            text = editor.text(index)
+            statement = text.lstrip()
+            if not statement or statement.startswith("#"):
+                continue
+            indent = text[:len(text) - len(statement)]
+            if len(indent.expandtabs()) > len(header_indent.expandtabs()):
+                return indent
+            break
+        return header_indent + "    "
+
     def _on_code_insert_requested(self, code: str) -> None:
         """Insert AI-generated code at the current cursor position."""
         editor = self._tab_manager.current_editor()
@@ -340,13 +356,14 @@ class AIAssistantController(MainWindowController):
         line, _ = editor.getCursorPosition()
         if line > 0:
             prev_line = editor.text(line - 1)
-            if PYTHON_DEFINITION_HEADER.match(prev_line):
+            header = PYTHON_DEFINITION_HEADER.match(prev_line)
+            if header:
                 m = _re.search(r'([ \t]*""".*?""")', code, _re.DOTALL)
                 if m:
                     docstring = m.group(1)
-                    # Determine the correct body indentation
-                    def_indent = len(prev_line) - len(prev_line.lstrip())
-                    body_indent = " " * (def_indent + 4)
+                    body_indent = self._docstring_body_indent(
+                        editor, line, header.group(1)
+                    )
                     # Strip existing indentation and re-indent
                     lines = docstring.split("\n")
                     stripped = [line_text.lstrip() for line_text in lines]

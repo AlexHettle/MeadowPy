@@ -38,6 +38,27 @@ def test_generate_docstring_targets_tab_separated_declaration(
         qapp.processEvents()
 
 
+@pytest.mark.parametrize("indent", ["  ", "\t"], ids=["two-spaces", "tab"])
+def test_generated_docstring_uses_existing_body_indent(qapp, tmp_path, indent):
+    editor = CodeEditor(Settings(tmp_path))
+    try:
+        editor.setText(f"def fetch():\n\n# Body follows.\n{indent}return 1\n")
+        code, insert_line = editor._find_enclosing_def(0)
+        controller, _ = make_controller(editor)
+        controller._on_ai_docstring_requested(code, insert_line)
+        controller._on_code_insert_requested('"""Fetch a value."""')
+
+        function = ast.parse(editor.text()).body[0]
+        assert ast.get_docstring(function) == "Fetch a value."
+        assert isinstance(function.body[1], ast.Return)
+        assert editor.text(1) == f'{indent}"""Fetch a value."""\n'
+    finally:
+        editor.close()
+        editor.deleteLater()
+        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+        qapp.processEvents()
+
+
 @pytest.mark.parametrize("keyword", ["def", "async def"])
 @pytest.mark.parametrize(
     ("prefix", "indent"),
