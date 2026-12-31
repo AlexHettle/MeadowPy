@@ -1898,6 +1898,28 @@ def test_shortcut_capture_dialog_ignores_typing_keys_and_accepts_function_keys(q
         dialog.deleteLater()
 
 
+@pytest.mark.parametrize("key", [Qt.Key.Key_Return, Qt.Key.Key_Space])
+def test_shortcut_capture_waits_for_an_assignable_key(qapp, key):
+    definition = ShortcutDefinition(
+        "test.capture", "Test", "Test", "Ctrl+T", ""
+    )
+    dialog = shortcut_reference_module._ShortcutCaptureDialog(
+        definition, "Ctrl+T"
+    )
+    try:
+        dialog.show()
+        qapp.processEvents()
+        QTest.keyClick(dialog.focusWidget(), key)
+        assert dialog.isVisible()
+
+        QTest.keyClick(dialog.focusWidget(), Qt.Key.Key_F6)
+        assert dialog.result() == QDialog.DialogCode.Accepted.value
+        assert dialog.shortcut() == "F6"
+    finally:
+        dialog.close()
+        dialog.deleteLater()
+
+
 def test_shortcut_reference_shows_plus_key_in_custom_shortcut(qapp, tmp_path):
     settings = Settings(tmp_path)
     set_shortcut(settings, "view.zoom_in", "Ctrl++")

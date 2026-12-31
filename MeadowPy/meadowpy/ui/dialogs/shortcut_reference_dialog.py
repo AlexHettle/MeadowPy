@@ -322,6 +322,7 @@ class _ShortcutCaptureDialog(QDialog):
 
         capture = QFrame()
         capture.setObjectName("shortcutCaptureBox")
+        capture.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         capture_layout = QVBoxLayout(capture)
         capture_layout.setContentsMargins(16, 16, 16, 16)
         capture_layout.setSpacing(8)
@@ -361,7 +362,8 @@ class _ShortcutCaptureDialog(QDialog):
             self._shortcut = shortcut
             self.accept()
             return
-        super().keyPressEvent(event)
+        # Keep waiting. QDialog would send a bare Return to its default button.
+        event.accept()
 
     def _clear_and_accept(self) -> None:
         self._shortcut = ""
