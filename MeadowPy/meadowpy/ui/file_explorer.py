@@ -336,6 +336,7 @@ class FileExplorerPanel(QDockWidget):
         t_layout.addStretch()
 
         self._new_file_btn = self._make_icon_button("New File")
+        self._new_file_btn.setEnabled(False)
         self._new_file_btn.clicked.connect(self._on_title_new_file)
         t_layout.addWidget(self._new_file_btn, 0, Qt.AlignmentFlag.AlignVCenter)
 
@@ -603,6 +604,7 @@ class FileExplorerPanel(QDockWidget):
     def set_root_folder(self, folder_path: str) -> None:
         """Set (or change) the root directory shown in the tree."""
         self._root_path = folder_path
+        self._new_file_btn.setEnabled(bool(folder_path))
         self._pending_anim_paths.clear()
 
         # Create model + proxy once, reuse on subsequent calls

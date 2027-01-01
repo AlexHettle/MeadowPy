@@ -2091,6 +2091,26 @@ def test_shortcut_reference_dialog_handles_conflict_pick_and_use(monkeypatch, qa
     dialog.deleteLater()
 
 
+def test_file_explorer_new_file_button_requires_open_folder(
+    qapp, tmp_path, monkeypatch
+):
+    from PyQt6.QtWidgets import QInputDialog
+
+    panel = FileExplorerPanel()
+    try:
+        assert not panel._new_file_btn.isEnabled()
+
+        panel.set_root_folder(str(tmp_path))
+        assert panel._new_file_btn.isEnabled()
+        monkeypatch.setattr(
+            QInputDialog, "getText", lambda *args, **kwargs: ("example.py", True)
+        )
+        panel._new_file_btn.click()
+        assert (tmp_path / "example.py").is_file()
+    finally:
+        panel.deleteLater()
+
+
 def test_file_explorer_labels_filesystem_root(qapp, tmp_path):
     from unittest.mock import patch
 
